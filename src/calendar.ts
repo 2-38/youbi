@@ -469,7 +469,10 @@ export function parseWeekday(input: string | number): number | null {
     return null;
   }
   const normalized = normalizeHalfWidth(input).trim().toLowerCase();
-  const found = WEEKDAY_LOOKUP.get(normalized);
+  const label = normalized.startsWith("(") && normalized.endsWith(")")
+    ? normalized.slice(1, -1).trim()
+    : normalized;
+  const found = WEEKDAY_LOOKUP.get(label);
   return found !== undefined ? found : null;
 }
 
