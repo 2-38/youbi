@@ -403,3 +403,20 @@ describe("verifyWeekdays & verifyText", () => {
     expect(res.results[2]?.error).toContain("Invalid calendar date");
   });
 });
+
+describe("weekday labels copied from a calendar", () => {
+  it("accepts parenthesized labels when finding the next weekday", () => {
+    expect(parseWeekday("（月）")).toBe(1);
+    expect(parseWeekday("( Fri )")).toBe(5);
+    const query = { from: "2026-12-14", direction: "next" } as const;
+    expect(findWeekday({ ...query, weekday: "（火曜日）" })).toEqual(
+      findWeekday({ ...query, weekday: "火" }),
+    );
+  });
+
+  it("keeps incomplete and mixed labels invalid", () => {
+    expect(parseWeekday("（火")).toBeNull();
+    expect(parseWeekday("(Mon)(Thu)")).toBeNull();
+    expect(parseWeekday("()")).toBeNull();
+  });
+});
