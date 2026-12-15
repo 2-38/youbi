@@ -693,7 +693,7 @@ function formatWeekdayMatchingStyle(actualIndex: number, expectedSample: string)
   }
 
   const lower = normalized.toLowerCase();
-  const useShort = lower.length <= 4;
+  const useShort = lower.length <= 4 || lower === "thurs";
   const base = useShort ? WEEKDAYS_SHORT[actualIndex]! : WEEKDAYS_EN[actualIndex]!;
 
   if (normalized === normalized.toUpperCase()) {

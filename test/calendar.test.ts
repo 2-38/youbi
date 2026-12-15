@@ -420,3 +420,8 @@ describe("weekday labels copied from a calendar", () => {
     expect(parseWeekday("()")).toBeNull();
   });
 });
+
+it("keeps abbreviated English style when correcting Thurs in schedules", () => {
+  const result = verifyText("2026-12-14 (THURS)", 2026);
+  expect(result.results[0]?.corrected).toBe("2026-12-14 (MON)");
+});
