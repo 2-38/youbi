@@ -420,3 +420,23 @@ describe("weekday labels copied from a calendar", () => {
     expect(parseWeekday("()")).toBeNull();
   });
 });
+
+it("keeps abbreviated English style when correcting Thurs in schedules", () => {
+  const result = verifyText("2026-12-14 (THURS)", 2026);
+  expect(result.results[0]?.corrected).toBe("2026-12-14 (MON)");
+});
+
+it("uses the inner label style for parenthesized weekday fields", () => {
+  const result = verifyWeekdays(
+    ["(THURS)", "（ Thurs ）", "(tue)", "（火曜）"].map((expectedWeekday) => ({
+      date: "2026-12-14",
+      expectedWeekday,
+    })),
+  );
+  expect(result.results.map((item) => item.corrected)).toEqual([
+    "2026-12-14(MON)",
+    "2026-12-14(Mon)",
+    "2026-12-14(mon)",
+    "2026-12-14(月曜)",
+  ]);
+});

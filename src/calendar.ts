@@ -461,6 +461,13 @@ export function normalizeHalfWidth(input: string): string {
     .replace(/\u3000/g, " ");
 }
 
+function weekdayLabel(input: string): string {
+  const normalized = normalizeHalfWidth(input).trim();
+  return normalized.startsWith("(") && normalized.endsWith(")")
+    ? normalized.slice(1, -1).trim()
+    : normalized;
+}
+
 export function parseWeekday(input: string | number): number | null {
   if (typeof input === "number") {
     return Number.isInteger(input) && input >= 0 && input <= 6 ? input : null;
@@ -468,10 +475,7 @@ export function parseWeekday(input: string | number): number | null {
   if (typeof input !== "string") {
     return null;
   }
-  const normalized = normalizeHalfWidth(input).trim().toLowerCase();
-  const label = normalized.startsWith("(") && normalized.endsWith(")")
-    ? normalized.slice(1, -1).trim()
-    : normalized;
+  const label = weekdayLabel(input).toLowerCase();
   const found = WEEKDAY_LOOKUP.get(label);
   return found !== undefined ? found : null;
 }
@@ -676,16 +680,15 @@ export function findWeekday(options: FindWeekdayOptions): FindWeekdayResult {
 }
 
 function formatWeekdayMatchingStyle(actualIndex: number, expectedSample: string): string {
-  const trimmed = expectedSample.trim();
-  const normalized = normalizeHalfWidth(trimmed);
+  const normalized = weekdayLabel(expectedSample);
 
-  if (trimmed.endsWith("曜日")) {
+  if (normalized.endsWith("曜日")) {
     return WEEKDAYS_JA_FULL[actualIndex]!;
   }
-  if (trimmed.endsWith("曜")) {
+  if (normalized.endsWith("曜")) {
     return `${WEEKDAYS_JA[actualIndex]!}曜`;
   }
-  if (/^[日月火水木金土]$/.test(trimmed)) {
+  if (/^[日月火水木金土]$/.test(normalized)) {
     return WEEKDAYS_JA[actualIndex]!;
   }
   if (/^[0-6]$/.test(normalized)) {
@@ -693,7 +696,7 @@ function formatWeekdayMatchingStyle(actualIndex: number, expectedSample: string)
   }
 
   const lower = normalized.toLowerCase();
-  const useShort = lower.length <= 4;
+  const useShort = lower.length <= 4 || lower === "thurs";
   const base = useShort ? WEEKDAYS_SHORT[actualIndex]! : WEEKDAYS_EN[actualIndex]!;
 
   if (normalized === normalized.toUpperCase()) {
