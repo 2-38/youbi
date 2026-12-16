@@ -440,3 +440,8 @@ it("uses the inner label style for parenthesized weekday fields", () => {
     "2026-12-14(月曜)",
   ]);
 });
+
+it("ends ISO week 53 on Sunday even when January has started", () => {
+  expect(getDayInfo("2021-01-03").isoWeek).toBe(53);
+  expect(getDayInfo("2021-01-04").isoWeek).toBe(1);
+});
