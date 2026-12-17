@@ -445,3 +445,24 @@ it("ends ISO week 53 on Sunday even when January has started", () => {
   expect(getDayInfo("2021-01-03").isoWeek).toBe(53);
   expect(getDayInfo("2021-01-04").isoWeek).toBe(1);
 });
+
+it("flags impossible Japanese era dates before era start or year 0", () => {
+  const textRes = verifyText("令和0年5月1日(火)と令和元年4月30日(火)と令和元年5月1日(水)", 2026);
+  expect(textRes.checkedCount).toBe(3);
+  expect(textRes.invalidCount).toBe(2);
+  expect(textRes.results[0]?.valid).toBe(false);
+  expect(textRes.results[0]?.corrected).toBeNull();
+  expect(textRes.results[0]?.error).toContain("era");
+  expect(textRes.results[1]?.valid).toBe(false);
+  expect(textRes.results[1]?.corrected).toBeNull();
+  expect(textRes.results[1]?.error).toContain("令和");
+  expect(textRes.results[2]?.valid).toBe(true);
+
+  const itemRes = verifyWeekdays([
+    { date: "令和0年5月1日", expectedWeekday: "火" },
+    { date: "令和元年4月30日", expectedWeekday: "火" },
+    { date: "平成元年1月7日", expectedWeekday: "土" },
+    { date: "平成元年1月8日", expectedWeekday: "日" },
+  ]);
+  expect(itemRes.results.map((r) => r.valid)).toEqual([false, false, false, true]);
+});

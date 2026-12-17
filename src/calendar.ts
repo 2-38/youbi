@@ -205,13 +205,38 @@ const ERAS: readonly EraDefinition[] = [
   { name: "Meiji", kanji: "明治", shortPrefix: "M", startYear: 1868, startKey: 18681023 },
 ];
 
-const ERA_START_YEAR_BY_KANJI: Record<string, number> = {
-  明治: 1868,
-  大正: 1912,
-  昭和: 1926,
-  平成: 1989,
-  令和: 2019,
-};
+const ERA_BY_KANJI: Record<string, EraDefinition> = Object.fromEntries(
+  ERAS.map((e) => [e.kanji, e]),
+);
+
+function validateEraDate(
+  eraKanji: string,
+  eraYear: number,
+  month: number,
+  day: number,
+): { year: number; eraError?: string } {
+  const era = ERA_BY_KANJI[eraKanji]!;
+  const year = era.startYear + eraYear - 1;
+  if (eraYear < 1) {
+    return {
+      year,
+      eraError: `Invalid Japanese era year: ${eraKanji}${eraYear}年 (era year must be >= 1).`,
+    };
+  }
+  if (isValidGregorianDate(year, month, day)) {
+    const dateKey = year * 10000 + month * 100 + day;
+    if (dateKey < era.startKey) {
+      const startY = Math.floor(era.startKey / 10000);
+      const startM = Math.floor((era.startKey % 10000) / 100);
+      const startD = era.startKey % 100;
+      return {
+        year,
+        eraError: `Invalid Japanese era date: ${formatIsoDate(year, month, day)} precedes the start of ${eraKanji} (${formatIsoDate(startY, startM, startD)}).`,
+      };
+    }
+  }
+  return { year };
+}
 
 const WEEKDAY_LOOKUP: ReadonlyMap<string, number> = new Map<string, number>([
   ["0", 0],
@@ -737,6 +762,7 @@ interface ExtractedDateMatch {
   year: number;
   month: number;
   day: number;
+  eraError?: string;
   expectedWeekday: string;
   weekdayStartInMatch: number;
   weekdayEndInMatch: number;
@@ -758,13 +784,15 @@ function extractDateWeekdayMatches(text: string, defaultYear: number): Extracted
     let year: number;
     let month: number;
     let day: number;
+    let eraError: string | undefined;
 
     if (groups.era && groups.eraYear && groups.eraMonth && groups.eraDay) {
-      const startYear = ERA_START_YEAR_BY_KANJI[groups.era]!;
       const eraYear = groups.eraYear === "元" ? 1 : Number(groups.eraYear);
-      year = startYear + eraYear - 1;
       month = Number(groups.eraMonth);
       day = Number(groups.eraDay);
+      const validated = validateEraDate(groups.era, eraYear, month, day);
+      year = validated.year;
+      eraError = validated.eraError;
     } else if (groups.jpYear && groups.jpMonth && groups.jpDay) {
       year = Number(groups.jpYear);
       month = Number(groups.jpMonth);
@@ -796,6 +824,7 @@ function extractDateWeekdayMatches(text: string, defaultYear: number): Extracted
       year,
       month,
       day,
+      ...(eraError ? { eraError } : {}),
       expectedWeekday: rawExpectedWeekday,
       weekdayStartInMatch,
       weekdayEndInMatch,
@@ -817,6 +846,21 @@ function evaluateExtractedMatch(item: ExtractedDateMatch): VerificationEntry {
       valid: false,
       corrected: null,
       error: `Unrecognized weekday: "${item.expectedWeekday}".`,
+    };
+  }
+
+  if (item.eraError) {
+    return {
+      match: item.match,
+      date: isValidGregorianDate(item.year, item.month, item.day)
+        ? formatIsoDate(item.year, item.month, item.day)
+        : null,
+      expectedWeekday: item.expectedWeekday,
+      actualWeekdayJa: null,
+      actualWeekdayShort: null,
+      valid: false,
+      corrected: null,
+      error: item.eraError,
     };
   }
 
@@ -867,14 +911,16 @@ function resolveDefaultYear(defaultYear?: number): number {
 function parseFlexibleDateParts(
   input: string,
   defaultYear: number,
-): { year: number; month: number; day: number } | null {
+): { year: number; month: number; day: number; eraError?: string } | null {
   const normalized = normalizeHalfWidth(input).trim();
 
   let m = /^(明治|大正|昭和|平成|令和)(元|\d{1,2})年\s*(\d{1,2})月\s*(\d{1,2})日$/.exec(normalized);
   if (m) {
-    const startYear = ERA_START_YEAR_BY_KANJI[m[1]!]!;
     const eraYear = m[2] === "元" ? 1 : Number(m[2]);
-    return { year: startYear + eraYear - 1, month: Number(m[3]), day: Number(m[4]) };
+    const month = Number(m[3]);
+    const day = Number(m[4]);
+    const validated = validateEraDate(m[1]!, eraYear, month, day);
+    return { year: validated.year, month, day, ...(validated.eraError ? { eraError: validated.eraError } : {}) };
   }
 
   m = /^(\d{4})年\s*(\d{1,2})月\s*(\d{1,2})日$/.exec(normalized);
@@ -981,6 +1027,22 @@ export function verifyWeekdays(
           valid: false,
           corrected: null,
           error: `Invalid date format: "${item.date}".`,
+        });
+        continue;
+      }
+
+      if (parsedParts.eraError) {
+        results.push({
+          match: matchLabel,
+          date: isValidGregorianDate(parsedParts.year, parsedParts.month, parsedParts.day)
+            ? formatIsoDate(parsedParts.year, parsedParts.month, parsedParts.day)
+            : null,
+          expectedWeekday: item.expectedWeekday,
+          actualWeekdayJa: null,
+          actualWeekdayShort: null,
+          valid: false,
+          corrected: null,
+          error: parsedParts.eraError,
         });
         continue;
       }
