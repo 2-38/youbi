@@ -520,6 +520,9 @@ async function handleJsonRpcMessage(
   const id = req.id !== undefined ? req.id : null;
   const isNotification = !("id" in req) || req.id === undefined;
 
+  if (req?.id != null && typeof req.id !== "string" && typeof req.id !== "number") {
+    return { response: makeError(null, -32600, "Invalid Request: invalid id") };
+  }
   if (req.jsonrpc !== "2.0" || typeof req.method !== "string") {
     return {
       response: makeError(id, -32600, 'Invalid Request: "jsonrpc" must be "2.0" and "method" must be a string.'),
