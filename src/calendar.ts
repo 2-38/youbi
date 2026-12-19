@@ -720,9 +720,10 @@ function formatWeekdayMatchingStyle(actualIndex: number, expectedSample: string)
     return String(actualIndex);
   }
 
-  const lower = normalized.toLowerCase();
+  const dotted = normalized.endsWith(".");
+  const lower = normalized.toLowerCase().replace(/\.$/, "");
   const useShort = lower.length <= 4 || lower === "thurs";
-  const base = useShort ? WEEKDAYS_SHORT[actualIndex]! : WEEKDAYS_EN[actualIndex]!;
+  const base = (useShort ? WEEKDAYS_SHORT[actualIndex]! : WEEKDAYS_EN[actualIndex]!) + (dotted ? "." : "");
 
   if (normalized === normalized.toUpperCase()) {
     return base.toUpperCase();
@@ -740,7 +741,7 @@ function normalizeFullWidthSameLength(input: string): string {
 }
 
 const WEEKDAY_TOKEN_PATTERN =
-  "(?:[日月火水木金土](?:曜日?)?|Sun(?:day)?|Mon(?:day)?|Tue(?:s(?:day)?)?|Wed(?:s|nesday)?|Thu(?:r(?:s(?:day)?)?|sday)?|Fri(?:day)?|Sat(?:urday)?)";
+  "(?:[日月火水木金土](?:曜日?)?|(?:Sun|Mon|Tues?|Weds?|Thu(?:rs?)?|Fri|Sat)\\.|Sun(?:day)?|Mon(?:day)?|Tue(?:s(?:day)?)?|Wed(?:s|nesday)?|Thu(?:r(?:s(?:day)?)?|sday)?|Fri(?:day)?|Sat(?:urday)?)";
 
 // Matches date + parenthesized weekday in free text.
 // Ordered from most-specific (era / 4-digit year) to month/day so year-bearing dates are never split.
