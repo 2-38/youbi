@@ -500,7 +500,7 @@ export function parseWeekday(input: string | number): number | null {
   if (typeof input !== "string") {
     return null;
   }
-  const label = weekdayLabel(input).toLowerCase();
+  const label = weekdayLabel(input).toLowerCase().replace(/^([a-z]{3,5})\.$/, "$1");
   const found = WEEKDAY_LOOKUP.get(label);
   return found !== undefined ? found : null;
 }
