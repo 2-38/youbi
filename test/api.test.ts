@@ -87,6 +87,12 @@ describe("REST API endpoints", () => {
         },
       ],
       repository: "https://github.com/kandotrun/youbi",
+      feedback: {
+        url: "https://kan.2-38.com/feedback",
+        skillUrl: "https://kan.2-38.com/SKILL.md",
+        mcpEndpoint: "https://kan.2-38.com/mcp",
+        project: "kandotrun/youbi",
+      },
       tools: [
         "get_now_jst",
         "get_day_info",

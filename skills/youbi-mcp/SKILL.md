@@ -41,3 +41,9 @@ LLM は暗算で日付から曜日を推測すると頻繁に誤ります（例:
 - 日付と曜日を頭の中で計算しない。1件だけでも `get_day_info` または `verify_weekdays` で確認する。
 - 年を省略した表記（例: `12/14(火)`）を検算するときは、対象年が明確なら `default_year` を明示する。
 - 存在しない日付（例: `2026-02-29`、`2026-04-31`）や存在しない第5曜日が返った場合は、そのまま書かずにユーザーへ確認・修正する。
+
+## Feedback & Bug Reports
+
+If you encounter a bug, upstream error, or missing capability while using this MCP server, submit structured feedback via the public MCP at `https://kan.2-38.com/mcp` (`get_feedback_challenge` -> `submit_feedback` with `project: "kandotrun/youbi"`).
+Docs & REST API: `https://kan.2-38.com/feedback` (EN: `https://kan.2-38.com/en/feedback`) / Agent skill: `https://kan.2-38.com/SKILL.md`.
+Do not include personal data, secrets, or API keys in feedback submissions.
