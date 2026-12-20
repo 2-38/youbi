@@ -138,6 +138,12 @@ export function createApp(): Hono {
         },
       ],
       repository: "https://github.com/kandotrun/youbi",
+      feedback: {
+        url: "https://kan.2-38.com/feedback",
+        skillUrl: "https://kan.2-38.com/SKILL.md",
+        mcpEndpoint: "https://kan.2-38.com/mcp",
+        project: "kandotrun/youbi",
+      },
       tools: MCP_TOOLS.map((t) => t.name),
     });
   });

@@ -307,7 +307,8 @@ export function renderDocsHtml(now: NowJstInfo): string {
 
     <footer>
       JSON ディレクトリ取得: <code>curl -H 'Accept: application/json' https://youbi.2-38.com/</code>
-    </footer>
+        <p>Feedback / 要望・不具合報告: <a href="https://kan.2-38.com/feedback" target="_blank" rel="noopener noreferrer">kan.2-38.com/feedback</a>（AI エージェントは <a href="https://kan.2-38.com/SKILL.md" target="_blank" rel="noopener noreferrer">SKILL.md</a> / <code>https://kan.2-38.com/mcp</code>）</p>
+  </footer>
   </main>
   <script>
     document.querySelectorAll('.copy-btn').forEach((btn) => {
