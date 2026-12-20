@@ -195,19 +195,27 @@ interface EraDefinition {
   shortPrefix: string;
   startYear: number;
   startKey: number; // YYYYMMDD
+  endKey?: number; // YYYYMMDD (inclusive; omitted for current era)
 }
 
 const ERAS: readonly EraDefinition[] = [
   { name: "Reiwa", kanji: "令和", shortPrefix: "R", startYear: 2019, startKey: 20190501 },
-  { name: "Heisei", kanji: "平成", shortPrefix: "H", startYear: 1989, startKey: 19890108 },
-  { name: "Showa", kanji: "昭和", shortPrefix: "S", startYear: 1926, startKey: 19261225 },
-  { name: "Taisho", kanji: "大正", shortPrefix: "T", startYear: 1912, startKey: 19120730 },
-  { name: "Meiji", kanji: "明治", shortPrefix: "M", startYear: 1868, startKey: 18681023 },
+  { name: "Heisei", kanji: "平成", shortPrefix: "H", startYear: 1989, startKey: 19890108, endKey: 20190430 },
+  { name: "Showa", kanji: "昭和", shortPrefix: "S", startYear: 1926, startKey: 19261225, endKey: 19890107 },
+  { name: "Taisho", kanji: "大正", shortPrefix: "T", startYear: 1912, startKey: 19120730, endKey: 19261224 },
+  { name: "Meiji", kanji: "明治", shortPrefix: "M", startYear: 1868, startKey: 18681023, endKey: 19120729 },
 ];
 
 const ERA_BY_KANJI: Record<string, EraDefinition> = Object.fromEntries(
   ERAS.map((e) => [e.kanji, e]),
 );
+
+function formatDateKey(key: number): string {
+  const year = Math.floor(key / 10000);
+  const month = Math.floor((key % 10000) / 100);
+  const day = key % 100;
+  return formatIsoDate(year, month, day);
+}
 
 function validateEraDate(
   eraKanji: string,
@@ -226,12 +234,15 @@ function validateEraDate(
   if (isValidGregorianDate(year, month, day)) {
     const dateKey = year * 10000 + month * 100 + day;
     if (dateKey < era.startKey) {
-      const startY = Math.floor(era.startKey / 10000);
-      const startM = Math.floor((era.startKey % 10000) / 100);
-      const startD = era.startKey % 100;
       return {
         year,
-        eraError: `Invalid Japanese era date: ${formatIsoDate(year, month, day)} precedes the start of ${eraKanji} (${formatIsoDate(startY, startM, startD)}).`,
+        eraError: `Invalid Japanese era date: ${formatIsoDate(year, month, day)} precedes the start of ${eraKanji} (${formatDateKey(era.startKey)}).`,
+      };
+    }
+    if (era.endKey !== undefined && dateKey > era.endKey) {
+      return {
+        year,
+        eraError: `Invalid Japanese era date: ${formatIsoDate(year, month, day)} is after the end of ${eraKanji} (${formatDateKey(era.endKey)}).`,
       };
     }
   }
