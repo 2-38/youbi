@@ -6,6 +6,7 @@ import {
   getDayInfo,
   getMonthCalendar,
   getNowJst,
+  normalizeHalfWidth,
   verifyCombined,
   type DateRangeResult,
   type DayInfo,
@@ -356,6 +357,47 @@ function requireString(value: unknown, fieldName: string): string {
   return value;
 }
 
+function parseNthArg(value: unknown): number | "last" | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (typeof value === "number") {
+    if (Number.isInteger(value)) {
+      return value;
+    }
+    throw new CalendarError('"nth" must be an integer (1..5, -1) or "last".');
+  }
+  if (typeof value === "string") {
+    const normalized = normalizeHalfWidth(value).trim().toLowerCase();
+    if (normalized === "last") {
+      return "last";
+    }
+    if (/^-?\d+$/.test(normalized)) {
+      const parsed = Number(normalized);
+      if (Number.isSafeInteger(parsed)) {
+        return parsed;
+      }
+    }
+  }
+  throw new CalendarError('"nth" must be an integer (1..5, -1) or "last".');
+}
+
+function parseDirectionArg(value: unknown): "next" | "prev" {
+  if (value === undefined || value === null) {
+    return "next";
+  }
+  if (typeof value === "string") {
+    const normalized = normalizeHalfWidth(value).trim().toLowerCase();
+    if (normalized === "") {
+      return "next";
+    }
+    if (normalized === "next" || normalized === "prev") {
+      return normalized;
+    }
+  }
+  throw new CalendarError('"direction" must be "next" or "prev".');
+}
+
 function executeTool(name: string, args: Record<string, unknown>) {
   switch (name) {
     case "get_now_jst": {
@@ -454,8 +496,13 @@ function executeTool(name: string, args: Record<string, unknown>) {
         throw new CalendarError('"weekday" must be a string or integer (0..6).');
       }
 
-      const hasYearOrMonth = args.year !== undefined || args.month !== undefined;
-      const hasFrom = args.from !== undefined;
+      const hasYearOrMonth =
+        (args.year !== undefined && args.year !== null) ||
+        (args.month !== undefined && args.month !== null);
+      const hasFrom =
+        args.from !== undefined &&
+        args.from !== null &&
+        !(typeof args.from === "string" && args.from.trim() === "");
 
       if (hasYearOrMonth && hasFrom) {
         throw new CalendarError(
@@ -466,27 +513,20 @@ function executeTool(name: string, args: Record<string, unknown>) {
       if (hasYearOrMonth) {
         const year = requireInt(args.year, "year");
         const month = requireInt(args.month, "month");
-        const nthRaw = args.nth;
+        const nth = parseNthArg(args.nth);
 
-        if (nthRaw === undefined) {
+        if (nth === undefined) {
           return makeToolJson(
             formatFindWeekdayCompact(findWeekday({ weekday, year, month })),
           );
         }
-        if (nthRaw === "last" || (typeof nthRaw === "number" && Number.isInteger(nthRaw))) {
-          return makeToolJson(
-            formatFindWeekdayCompact(findWeekday({ weekday, year, month, nth: nthRaw })),
-          );
-        }
-        throw new CalendarError('"nth" must be an integer (1..5, -1) or "last".');
+        return makeToolJson(
+          formatFindWeekdayCompact(findWeekday({ weekday, year, month, nth })),
+        );
       }
 
-      const from =
-        args.from !== undefined ? requireString(args.from, "from") : getNowJst().date;
-      const directionRaw = args.direction ?? "next";
-      if (directionRaw !== "next" && directionRaw !== "prev") {
-        throw new CalendarError('"direction" must be "next" or "prev".');
-      }
+      const from = hasFrom ? requireString(args.from, "from") : getNowJst().date;
+      const direction = parseDirectionArg(args.direction);
       const includeFromRaw = args.include_from ?? args.includeFrom ?? false;
       if (typeof includeFromRaw !== "boolean") {
         throw new CalendarError('"include_from" must be a boolean.');
@@ -497,7 +537,7 @@ function executeTool(name: string, args: Record<string, unknown>) {
           findWeekday({
             weekday,
             from,
-            direction: directionRaw,
+            direction,
             includeFrom: includeFromRaw,
           }),
         ),
