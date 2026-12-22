@@ -47,26 +47,55 @@ describe("multi-digit era years and unmatched year prefix guards in verification
 
   it("does not silently strip unmatched year prefixes and validate under defaultYear", () => {
     // 2026-12-14 is Monday (月), whereas 2025-12-14 is Sunday (日).
-    // Mixed-separator or malformed-year tokens must not fall back to 12/14(月) in 2026.
+    // Mixed-separator, abbreviated-era, kanji-era, or malformed-year tokens must not fall back to 12/14(月) in 2026.
     for (const sample of [
       "2025-12/14(月)",
       "2025/12-14(月)",
       "2025.12-14(月)",
       "2025年12/14(月)",
+      "2025年 12/14(月)",
       "999年12月14日(月)",
+      "今年は999年12月14日(月)",
+      "西暦999年 12月14日(月)",
       "10000年12月14日(月)",
       "12345-12-14(月)",
+      "999-12-14(月)",
+      "999/12/14(月)",
+      "25/12/14(月)",
+      "25-12-14(月)",
+      "R7/12/14(月)",
+      "R7-12-14(月)",
+      "R7年12月14日(月)",
+      "Ｒ７／１２／１４（月）",
+      "令和元年12/14(月)",
+      "令和八年12月14日(月)",
+      "令和八年 12月14日(月)",
+      "令和八年12/14(月)",
     ]) {
       const res = verifyText(sample, 2026);
       expect(res.checkedCount, sample).toBe(0);
     }
   });
 
-  it("preserves legitimate Japanese year words and date ranges using defaultYear", () => {
+  it("preserves legitimate Japanese year words, period phrases, and date ranges using defaultYear", () => {
     const res = verifyText("今年12月14日(火)と来年12/14(火)、さらに12/14-12/15(水)", 2026);
     expect(res.checkedCount).toBe(3);
     expect(res.invalidCount).toBe(3);
     expect(res.results.map((r) => r.date)).toEqual(["2026-12-14", "2026-12-14", "2026-12-15"]);
     expect(res.correctedText).toBe("今年12月14日(月)と来年12/14(月)、さらに12/14-12/15(火)");
+
+    for (const [sample, expectedCorrected] of [
+      ["創業100年 12月14日(火)", "創業100年 12月14日(月)"],
+      ["創業100年 12/14(火)", "創業100年 12/14(月)"],
+      ["創業100年12月14日(火)", "創業100年12月14日(月)"],
+      ["設立50年 12月14日(火)", "設立50年 12月14日(月)"],
+      ["3年 12/14(火)", "3年 12/14(月)"],
+      ["2026/12/14-12/15(水)", "2026/12/14-12/15(火)"],
+    ] as const) {
+      const periodRes = verifyText(sample, 2026);
+      expect(periodRes.checkedCount, sample).toBe(1);
+      expect(periodRes.allValid, sample).toBe(false);
+      expect(periodRes.correctedText, sample).toBe(expectedCorrected);
+    }
   });
 });

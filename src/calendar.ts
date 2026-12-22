@@ -761,11 +761,54 @@ const DATE_WEEKDAY_REGEX = new RegExp(
     `(?<era>明治|大正|昭和|平成|令和)(?<eraYear>元|\\d{1,4})年\\s*(?<eraMonth>\\d{1,2})月\\s*(?<eraDay>\\d{1,2})日|` +
     `(?<jpYear>\\d{4})年\\s*(?<jpMonth>\\d{1,2})月\\s*(?<jpDay>\\d{1,2})日|` +
     `(?<isoYear>\\d{4})(?<isoSep>[-/.])(?<isoMonth>\\d{1,2})\\k<isoSep>(?<isoDay>\\d{1,2})|` +
-    `(?<!(?:\\d|元)年\\s*)(?<mdJpMonth>\\d{1,2})月\\s*(?<mdJpDay>\\d{1,2})日|` +
-    `(?<!\\d{4}[-/.])(?<!(?:\\d|元)年\\s*)(?<mdMonth>\\d{1,2})[-/](?<mdDay>\\d{1,2})` +
+    `(?<mdJpMonth>\\d{1,2})月\\s*(?<mdJpDay>\\d{1,2})日|` +
+    `(?<mdMonth>\\d{1,2})(?<mdSep>[-/])(?<mdDay>\\d{1,2})` +
     `)\\s*[（(]\\s*(?<weekday>${WEEKDAY_TOKEN_PATTERN})\\s*[）)]`,
   "gi",
 );
+
+const ERA_YEAR_NEN_PREFIX_RE =
+  /(?:明治|大正|昭和|平成|令和)(?:元|\d+|[〇零一二三四五六七八九十百千]+)年\s*$/;
+const SHORT_ERA_YEAR_NEN_PREFIX_RE = /(?<![A-Za-z0-9_])[MTSHR](?:元|\d+)年\s*$/i;
+const EXPLICIT_WESTERN_YEAR_NEN_PREFIX_RE =
+  /(?:西暦|紀元前|(?<![A-Za-z0-9_])(?:AD|BC))\s*(?:\d+|[〇零一二三四五六七八九十百千]+)年\s*$/i;
+const ATTACHED_LONG_YEAR_NEN_PREFIX_RE = /(?<!\d)\d{4,}年$/;
+const STANDALONE_LONG_YEAR_NEN_PREFIX_RE = /(?:^|[^\p{Script=Han}\d])\d{4,}年\s*$/u;
+const ATTACHED_SHORT_YEAR_NEN_PREFIX_RE = /(?:^|[^\p{Script=Han}\d])\d{1,3}年$/u;
+
+const ERA_YEAR_SEP_PREFIX_RE =
+  /(?:(?:明治|大正|昭和|平成|令和)|(?<![A-Za-z0-9_])[MTSHR])(?:元|\d+)[-/.]$/i;
+const LONG_NUMERIC_YEAR_SEP_PREFIX_RE = /(?<!\d)\d{3,}[-/.]$/;
+const TWO_DIGIT_YEAR_SEP_PREFIX_RE = /(?<![\d/.-])\d{2}([-/.])$/;
+
+/**
+ * Returns true when a yearless match is immediately preceded by an explicit but unsupported
+ * or malformed year prefix (e.g. `2025-12/14`, `999-12-14`, `R7/12/14`, `令和八年12月14日`),
+ * while preserving independent dates after period expressions (e.g. `創業100年 12月14日(火)`)
+ * and date ranges (e.g. `12/14-12/15(水)`).
+ */
+function hasUnsupportedYearPrefix(prefix: string, kind: "mdJp" | "mdSep", mdSep: string): boolean {
+  if (
+    ERA_YEAR_NEN_PREFIX_RE.test(prefix) ||
+    SHORT_ERA_YEAR_NEN_PREFIX_RE.test(prefix) ||
+    EXPLICIT_WESTERN_YEAR_NEN_PREFIX_RE.test(prefix) ||
+    ATTACHED_LONG_YEAR_NEN_PREFIX_RE.test(prefix) ||
+    STANDALONE_LONG_YEAR_NEN_PREFIX_RE.test(prefix) ||
+    ATTACHED_SHORT_YEAR_NEN_PREFIX_RE.test(prefix)
+  ) {
+    return true;
+  }
+  if (kind === "mdSep") {
+    if (ERA_YEAR_SEP_PREFIX_RE.test(prefix) || LONG_NUMERIC_YEAR_SEP_PREFIX_RE.test(prefix)) {
+      return true;
+    }
+    const twoDigit = TWO_DIGIT_YEAR_SEP_PREFIX_RE.exec(prefix);
+    if (twoDigit && (twoDigit[1] !== "-" || mdSep === "-")) {
+      return true;
+    }
+  }
+  return false;
+}
 
 interface ExtractedDateMatch {
   start: number;
@@ -814,10 +857,16 @@ function extractDateWeekdayMatches(text: string, defaultYear: number): Extracted
       month = Number(groups.isoMonth);
       day = Number(groups.isoDay);
     } else if (groups.mdJpMonth && groups.mdJpDay) {
+      if (hasUnsupportedYearPrefix(normalizedForScan.slice(0, start), "mdJp", "")) {
+        continue;
+      }
       year = defaultYear;
       month = Number(groups.mdJpMonth);
       day = Number(groups.mdJpDay);
     } else {
+      if (hasUnsupportedYearPrefix(normalizedForScan.slice(0, start), "mdSep", groups.mdSep ?? "")) {
+        continue;
+      }
       year = defaultYear;
       month = Number(groups.mdMonth);
       day = Number(groups.mdDay);
