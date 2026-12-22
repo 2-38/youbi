@@ -758,11 +758,11 @@ const WEEKDAY_TOKEN_PATTERN =
 // Ordered from most-specific (era / 4-digit year) to month/day so year-bearing dates are never split.
 const DATE_WEEKDAY_REGEX = new RegExp(
   `(?<!\\d)(?:` +
-    `(?<era>明治|大正|昭和|平成|令和)(?<eraYear>元|\\d{1,2})年\\s*(?<eraMonth>\\d{1,2})月\\s*(?<eraDay>\\d{1,2})日|` +
+    `(?<era>明治|大正|昭和|平成|令和)(?<eraYear>元|\\d{1,4})年\\s*(?<eraMonth>\\d{1,2})月\\s*(?<eraDay>\\d{1,2})日|` +
     `(?<jpYear>\\d{4})年\\s*(?<jpMonth>\\d{1,2})月\\s*(?<jpDay>\\d{1,2})日|` +
     `(?<isoYear>\\d{4})(?<isoSep>[-/.])(?<isoMonth>\\d{1,2})\\k<isoSep>(?<isoDay>\\d{1,2})|` +
-    `(?<mdJpMonth>\\d{1,2})月\\s*(?<mdJpDay>\\d{1,2})日|` +
-    `(?<mdMonth>\\d{1,2})[-/](?<mdDay>\\d{1,2})` +
+    `(?<!(?:\\d|元)年\\s*)(?<mdJpMonth>\\d{1,2})月\\s*(?<mdJpDay>\\d{1,2})日|` +
+    `(?<!\\d{4}[-/.])(?<!(?:\\d|元)年\\s*)(?<mdMonth>\\d{1,2})[-/](?<mdDay>\\d{1,2})` +
     `)\\s*[（(]\\s*(?<weekday>${WEEKDAY_TOKEN_PATTERN})\\s*[）)]`,
   "gi",
 );
@@ -926,7 +926,7 @@ function parseFlexibleDateParts(
 ): { year: number; month: number; day: number; eraError?: string } | null {
   const normalized = normalizeHalfWidth(input).trim();
 
-  let m = /^(明治|大正|昭和|平成|令和)(元|\d{1,2})年\s*(\d{1,2})月\s*(\d{1,2})日$/.exec(normalized);
+  let m = /^(明治|大正|昭和|平成|令和)(元|\d{1,4})年\s*(\d{1,2})月\s*(\d{1,2})日$/.exec(normalized);
   if (m) {
     const eraYear = m[2] === "元" ? 1 : Number(m[2]);
     const month = Number(m[3]);
