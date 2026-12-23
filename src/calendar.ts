@@ -154,6 +154,10 @@ export class CalendarError extends Error {
 }
 
 export const MAX_RANGE_DAYS = 366;
+/** Upper bound on `text` length accepted by verification (REST and MCP), in UTF-16 code units. */
+export const MAX_VERIFY_TEXT_CHARS = 100_000;
+/** Upper bound on the number of `items` accepted by verification (REST and MCP). */
+export const MAX_VERIFY_ITEMS = 2_000;
 
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
@@ -1028,6 +1032,12 @@ export function verifyText(text: string, defaultYear?: number): VerificationResu
   if (typeof text !== "string") {
     throw new CalendarError("text must be a string.");
   }
+  if (text.length > MAX_VERIFY_TEXT_CHARS) {
+    throw new CalendarError(
+      `Text too large: ${text.length} characters provided, maximum allowed is ${MAX_VERIFY_TEXT_CHARS}. Split the text into smaller chunks.`,
+      "INPUT_TOO_LARGE",
+    );
+  }
   const resolvedYear = resolveDefaultYear(defaultYear);
   const extracted = extractDateWeekdayMatches(text, resolvedYear);
   const results: VerificationEntry[] = [];
@@ -1060,6 +1070,28 @@ export function verifyWeekdays(
 ): VerificationResult {
   if (!Array.isArray(items)) {
     throw new CalendarError("items must be an array.");
+  }
+  if (items.length > MAX_VERIFY_ITEMS) {
+    throw new CalendarError(
+      `Too many items: ${items.length} provided, maximum allowed is ${MAX_VERIFY_ITEMS}. Split the list into smaller batches.`,
+      "INPUT_TOO_LARGE",
+    );
+  }
+  let totalItemChars = 0;
+  for (const item of items) {
+    if (typeof item === "string") {
+      totalItemChars += item.length;
+    } else if (item && typeof item === "object") {
+      totalItemChars +=
+        (typeof item.date === "string" ? item.date.length : 0) +
+        (typeof item.expectedWeekday === "string" ? item.expectedWeekday.length : 0);
+    }
+  }
+  if (totalItemChars > MAX_VERIFY_TEXT_CHARS) {
+    throw new CalendarError(
+      `Items too large: ${totalItemChars} characters in total, maximum allowed is ${MAX_VERIFY_TEXT_CHARS}. Split the list into smaller batches.`,
+      "INPUT_TOO_LARGE",
+    );
   }
   const resolvedYear = resolveDefaultYear(defaultYear);
   const results: VerificationEntry[] = [];
