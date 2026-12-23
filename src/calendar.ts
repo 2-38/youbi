@@ -781,6 +781,13 @@ const ERA_YEAR_SEP_PREFIX_RE =
 const LONG_NUMERIC_YEAR_SEP_PREFIX_RE = /(?<!\d)\d{3,}[-/.]$/;
 const TWO_DIGIT_YEAR_SEP_PREFIX_RE = /(?<![\d/.-])\d{2}([-/.])$/;
 
+const YEAR_PREFIX_LOOKBEHIND_CHARS = 64;
+
+/** Bounded slice of the text immediately before `start`, so scanning stays linear overall. */
+function yearPrefixWindow(text: string, start: number): string {
+  return text.slice(Math.max(0, start - YEAR_PREFIX_LOOKBEHIND_CHARS), start);
+}
+
 /**
  * Returns true when a yearless match is immediately preceded by an explicit but unsupported
  * or malformed year prefix (e.g. `2025-12/14`, `999-12-14`, `R7/12/14`, `令和八年12月14日`),
@@ -857,14 +864,14 @@ function extractDateWeekdayMatches(text: string, defaultYear: number): Extracted
       month = Number(groups.isoMonth);
       day = Number(groups.isoDay);
     } else if (groups.mdJpMonth && groups.mdJpDay) {
-      if (hasUnsupportedYearPrefix(normalizedForScan.slice(0, start), "mdJp", "")) {
+      if (hasUnsupportedYearPrefix(yearPrefixWindow(normalizedForScan, start), "mdJp", "")) {
         continue;
       }
       year = defaultYear;
       month = Number(groups.mdJpMonth);
       day = Number(groups.mdJpDay);
     } else {
-      if (hasUnsupportedYearPrefix(normalizedForScan.slice(0, start), "mdSep", groups.mdSep ?? "")) {
+      if (hasUnsupportedYearPrefix(yearPrefixWindow(normalizedForScan, start), "mdSep", groups.mdSep ?? "")) {
         continue;
       }
       year = defaultYear;

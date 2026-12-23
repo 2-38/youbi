@@ -98,4 +98,26 @@ describe("multi-digit era years and unmatched year prefix guards in verification
       expect(periodRes.correctedText, sample).toBe(expectedCorrected);
     }
   });
+
+  it("keeps year-prefix guards effective when the prefix is far from the start of a long text", () => {
+    const filler = "あ".repeat(500);
+    for (const guarded of ["R7/12/14(月)", "999-12-14(月)", "令和八年12月14日(月)", "西暦999年 12月14日(月)"]) {
+      const res = verifyText(`${filler}${guarded}`, 2026);
+      expect(res.checkedCount, guarded).toBe(0);
+    }
+    const period = verifyText(`${filler}創業100年 12月14日(火)`, 2026);
+    expect(period.checkedCount).toBe(1);
+    expect(period.correctedText).toBe(`${filler}創業100年 12月14日(月)`);
+  });
+
+  it("verifies many yearless dates in linear time instead of rescanning the whole prefix", () => {
+    const repeats = 8000;
+    const started = performance.now();
+    const res = verifyText("12/14(月) ".repeat(repeats), 2026);
+    const elapsedMs = performance.now() - started;
+    expect(res.checkedCount).toBe(repeats);
+    expect(res.allValid).toBe(true);
+    // Rescanning the full prefix for every date took ~6s here; the bounded window takes tens of ms.
+    expect(elapsedMs).toBeLessThan(1000);
+  });
 });
