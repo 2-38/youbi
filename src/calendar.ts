@@ -783,9 +783,19 @@ const TWO_DIGIT_YEAR_SEP_PREFIX_RE = /(?<![\d/.-])\d{2}([-/.])$/;
 
 const YEAR_PREFIX_LOOKBEHIND_CHARS = 64;
 
-/** Bounded slice of the text immediately before `start`, so scanning stays linear overall. */
+/**
+ * Bounded view of the text immediately before `start`, so scanning stays linear overall.
+ * A trailing whitespace run is collapsed to a single space (the prefix patterns only care
+ * whether whitespace is present, not how much) so a long gap cannot push an adjacent
+ * year expression such as `10000年` out of the window.
+ */
 function yearPrefixWindow(text: string, start: number): string {
-  return text.slice(Math.max(0, start - YEAR_PREFIX_LOOKBEHIND_CHARS), start);
+  let end = start;
+  while (end > 0 && /\s/.test(text[end - 1]!)) {
+    end--;
+  }
+  const gap = end < start ? " " : "";
+  return text.slice(Math.max(0, end - YEAR_PREFIX_LOOKBEHIND_CHARS), end) + gap;
 }
 
 /**

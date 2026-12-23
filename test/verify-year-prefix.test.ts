@@ -120,4 +120,17 @@ describe("multi-digit era years and unmatched year prefix guards in verification
     // Rescanning the full prefix for every date took ~6s here; the bounded window takes tens of ms.
     expect(elapsedMs).toBeLessThan(1000);
   });
+
+  it("keeps adjacent year prefixes separated by a long whitespace gap", () => {
+    for (const sample of [
+      `10000年${" ".repeat(200)}12月14日(火)`,
+      `10000年${" ".repeat(200)}12/14(火)`,
+      `令和八年${"\n".repeat(100)}12月14日(月)`,
+    ]) {
+      expect(verifyText(sample, 2026).checkedCount, sample.slice(0, 12)).toBe(0);
+    }
+    // A long gap after an ordinary word must not hide an independent date.
+    const independent = verifyText(`創業100年${" ".repeat(200)}12月14日(火)`, 2026);
+    expect(independent.checkedCount).toBe(1);
+  });
 });
