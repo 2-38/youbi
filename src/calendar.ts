@@ -1077,6 +1077,22 @@ export function verifyWeekdays(
       "INPUT_TOO_LARGE",
     );
   }
+  let totalItemChars = 0;
+  for (const item of items) {
+    if (typeof item === "string") {
+      totalItemChars += item.length;
+    } else if (item && typeof item === "object") {
+      totalItemChars +=
+        (typeof item.date === "string" ? item.date.length : 0) +
+        (typeof item.expectedWeekday === "string" ? item.expectedWeekday.length : 0);
+    }
+  }
+  if (totalItemChars > MAX_VERIFY_TEXT_CHARS) {
+    throw new CalendarError(
+      `Items too large: ${totalItemChars} characters in total, maximum allowed is ${MAX_VERIFY_TEXT_CHARS}. Split the list into smaller batches.`,
+      "INPUT_TOO_LARGE",
+    );
+  }
   const resolvedYear = resolveDefaultYear(defaultYear);
   const results: VerificationEntry[] = [];
 

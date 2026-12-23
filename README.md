@@ -87,7 +87,7 @@ MCP ツール応答は LLM の読み取り精度とトークン効率を最適�
 | `GET` | `/v1/range?from=YYYY-MM-DD&to=YYYY-MM-DD` | 期間内の全日付と曜日（最大 366 日） |
 | `GET` | `/v1/find` | 曜日逆引き（相対検索 / 第 N 曜日 / 月末最終曜日 / 月内全件） |
 | `GET` | `/v1/verify` | クエリ指定で曜日ミス検算（`?text=...` / `?items=...` / `&defaultYear=...`） |
-| `POST` | `/v1/verify` | JSON ボディで一括・自由文の曜日ミス検算（`text` は最大 100,000 文字、`items` は最大 2,000 件。超過時は HTTP 400 / `INPUT_TOO_LARGE`） |
+| `POST` | `/v1/verify` | JSON ボディで一括・自由文の曜日ミス検算（`text` は最大 100,000 文字、`items` は最大 2,000 件かつ合計 100,000 文字。超過時は HTTP 400 / `INPUT_TOO_LARGE`） |
 | `POST` | `/mcp` | Streamable HTTP MCP (JSON-RPC 2.0・SEP-2640 `io.modelcontextprotocol/skills` 対応) |
 | `GET` | `/skill.md` | エージェントスキル定義 Markdown（`GET /SKILL.md` エイリアスあり） |
 | `GET` | `/.well-known/mcp.json` | MCP・スキルディスカバリ JSON |

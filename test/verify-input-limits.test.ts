@@ -44,6 +44,15 @@ describe("verification input size limits", () => {
     }
   });
 
+  it("bounds the total characters across items, not only their count", () => {
+    const huge = `2026-12-14(月)${"あ".repeat(MAX_VERIFY_TEXT_CHARS)}`;
+    expect(() => verifyWeekdays([huge], 2026)).toThrowError(/Items too large/);
+    expect(() =>
+      verifyWeekdays([{ date: "2026-12-14", expectedWeekday: "月".repeat(MAX_VERIFY_TEXT_CHARS + 1) }], 2026),
+    ).toThrowError(/Items too large/);
+    expect(verifyWeekdays([{ date: "2026-12-14", expectedWeekday: "月" }], 2026).allValid).toBe(true);
+  });
+
   it("returns HTTP 400 INPUT_TOO_LARGE from POST /v1/verify and GET /v1/verify", async () => {
     const postText = await app.request("/v1/verify", {
       method: "POST",
